@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>TikVolt</title><meta name="tikvolt-puente" content="1"><meta name="robots" content="noindex">
+<!-- Página puente de TikVolt: siempre carga, aunque TikVolt esté cerrado. Muestra el overlay en 0 y, cuando TikVolt se abre en este PC, pasa al de verdad.
+     No guarda ni envía nada: solo le pregunta a este mismo PC si TikVolt está abierto. -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+body{font:italic 900 6vmin/1.1 "Exo 2","Arial Black",Arial,sans-serif;color:#fff;text-shadow:0 0 .1em #000,0 .06em .12em #000}
+#m{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:2.4vmin;padding:4vmin;box-sizing:border-box;opacity:.92}
+.t{color:#d9b3ff}.n{color:#ffe34c}
+.f{display:flex;align-items:center;gap:3vmin;width:min(92vw,120vmin);padding:2vmin 4vmin;box-sizing:border-box;background:linear-gradient(90deg,#6b1fd6,#2a0d5e);transform:skewX(-10deg);border-radius:1.4vmin}.f>*{transform:skewX(10deg)}.f b:last-child{margin-left:auto}
+.c{width:9vmin;height:9vmin;border-radius:50%;background:#ffffff30;border:.6vmin solid #ffffff80;box-sizing:border-box;flex:none}.g{width:34vmin;height:34vmin}
+.b{width:min(92vw,150vmin);padding:2.4vmin;box-sizing:border-box;text-align:center;border-radius:9vmin;background:#1a0a42d9;border:.6vmin solid #9b5cff}
+.verde{background:#00ff00}
+</style></head><body><div id="m"></div>
+<script>
+(() => {
+  const partes = location.search.slice(1).split(/[?&]/), id = /^[a-z]+(-\d{1,2})?$/.test(partes[0] || '') ? partes[0] : '', verde = partes.includes('fondo=verde'), tipo = id.split('-')[0], m = document.getElementById('m');
+  if (verde) document.body.classList.add('verde');
+  // Lo que se ve mientras TikVolt está cerrado. Las alertas, los videos y demás no muestran nada, porque todavía no pasa nada.
+  const cara = '<svg class="g" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#5b21b6" stroke="#ffd23e" stroke-width="5"/><circle cx="50" cy="40" r="16" fill="#ffffffb0"/><path d="M20 82c4-20 16-26 30-26s26 6 30 26z" fill="#ffffffb0"/></svg>';
+  const una = (t, x) => `<div class="t">${t}</div>${cara}<div>Usuario</div><div class="n">${x}</div>`, top = (t) => `<div class="t">${t}</div>` + [1, 2, 3].map((i) => `<div class="f"><b>${i}</b><i class="c"></i><b>Usuario</b><b class="n">0</b></div>`).join(''), meta = (t) => `<div class="b">${t} <span class="n">0 / 0</span></div>`;
+  const V = { monedas: () => top('Top monedas'), likes: () => top('Top likes'), mejor: () => una('Mejor regalo', '0 monedas'), racha: () => una('Mejor racha', 'x0'), cartaregalo: () => una('Regalo', '0 monedas'), mvpmonedas: () => una('MVP', '0 monedas'), mvplikes: () => una('MVP', '0 likes'), wins: () => meta('Wins'), conteo: () => meta('Contador'), contador: () => meta('Regalos'), metaregalo: () => meta('Regalos'), meta: () => meta('Monedas'), metalikes: () => meta('Likes'), metaseguidores: () => meta('Seguidores'), metacompartidos: () => meta('Compartidos'), metaespectadores: () => meta('Espectadores'), metasuperfans: () => meta('Super Fans'), metarotativa: () => meta('Meta') };
+  if (V[tipo]) m.innerHTML = V[tipo]();
+  if (!id) { m.textContent = 'TikVolt'; return; }
+
+  const PUERTO = 3777, cola = verde ? '?fondo=verde' : ''; let yendo = false;
+  // Primero se pasa directo a la página de TikVolt. Si el programa no lo permite, se muestra dentro de esta.
+  function pasar(host) {
+    if (yendo) return; yendo = true; const u = `http://${host}/${id}${cola}`; try { location.replace(u); } catch { /* se prueba lo otro */ }
+    setTimeout(() => { const f = document.createElement('iframe'); f.allow = 'autoplay; local-network-access'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent'; f.src = `http://localhost:${PUERTO}/${id}${cola}`; m.remove(); document.body.append(f); }, 6000);
+  }
+  function preguntar() {
+    if (yendo) return; let ya = false; const otra = () => { if (ya || yendo) return; ya = true; clearTimeout(r); setTimeout(preguntar, 1500); }, r = setTimeout(() => { try { w?.close(); } catch { /* ya cerrado */ } otra(); }, 6000); let w;
+    try { w = new WebSocket(`ws://localhost:${PUERTO}/ws?hola=1`); } catch { return otra(); }
+    w.onmessage = (e) => { try { const d = JSON.parse(e.data); if (d.tipo === 'hola' && /^[\w.-]+:\d+$/.test(d.host)) { clearTimeout(r); ya = true; w.close(); pasar(d.host); } } catch { /* no es TikVolt */ } }; w.onclose = w.onerror = otra;
+  }
+  preguntar();
+})();
+</script></body></html>
