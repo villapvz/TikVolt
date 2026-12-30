@@ -14,14 +14,17 @@ body{font:italic 900 6vmin/1.1 "Exo 2","Arial Black",Arial,sans-serif;color:#fff
 </style></head><body><div id="m"></div>
 <script>
 (() => {
-  const partes = location.search.slice(1).split(/[?&]/), id = /^[a-z]+(-\d{1,2})?$/.test(partes[0] || '') ? partes[0] : '', verde = partes.includes('fondo=verde'), tipo = id.split('-')[0], m = document.getElementById('m');
+  const TIPOS = 'monedas likes regalos mejor racha contador meta metalikes metaseguidores metacompartidos metaespectadores metasuperfans metarotativa pantalla lectura mvpmonedas mvplikes tirafan tiradonador tiraregalo tirarotativa conteo wins temporizador alertas redes carta cartaregalo batalla recordpk texto metaregalo subasta rifa king ruleta salvar mio'.split(' '), m = document.getElementById('m');
+  // Algunos programas cambian el final del enlace (?mejor pasa a ?mejor=, o le suman cosas). Se busca el nombre del overlay donde haya quedado.
+  let resto = location.search + location.hash; for (let i = 0; i < 2; i++) try { resto = decodeURIComponent(resto); } catch { break; }
+  const trozos = resto.toLowerCase().split(/[^a-z0-9-]+/).filter(Boolean), esOv = (x) => /^[a-z]+(-\d{1,3})?$/.test(x || '') && TIPOS.includes(x.split('-')[0]), tras = trozos[trozos.indexOf('v') + 1], id = trozos.includes('v') && esOv(tras) ? tras : trozos.find(esOv) || '', tipo = id.split('-')[0], verde = /fondo=verde/.test(resto);
   if (verde) document.body.classList.add('verde');
   // Lo que se ve mientras TikVolt está cerrado. Las alertas, los videos y demás no muestran nada, porque todavía no pasa nada.
   const cara = '<svg class="g" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#5b21b6" stroke="#ffd23e" stroke-width="5"/><circle cx="50" cy="40" r="16" fill="#ffffffb0"/><path d="M20 82c4-20 16-26 30-26s26 6 30 26z" fill="#ffffffb0"/></svg>';
   const una = (t, x) => `<div class="t">${t}</div>${cara}<div>Usuario</div><div class="n">${x}</div>`, top = (t) => `<div class="t">${t}</div>` + [1, 2, 3].map((i) => `<div class="f"><b>${i}</b><i class="c"></i><b>Usuario</b><b class="n">0</b></div>`).join(''), meta = (t) => `<div class="b">${t} <span class="n">0 / 0</span></div>`;
   const V = { monedas: () => top('Top monedas'), likes: () => top('Top likes'), mejor: () => una('Mejor regalo', '0 monedas'), racha: () => una('Mejor racha', 'x0'), cartaregalo: () => una('Regalo', '0 monedas'), mvpmonedas: () => una('MVP', '0 monedas'), mvplikes: () => una('MVP', '0 likes'), wins: () => meta('Wins'), conteo: () => meta('Contador'), contador: () => meta('Regalos'), metaregalo: () => meta('Regalos'), meta: () => meta('Monedas'), metalikes: () => meta('Likes'), metaseguidores: () => meta('Seguidores'), metacompartidos: () => meta('Compartidos'), metaespectadores: () => meta('Espectadores'), metasuperfans: () => meta('Super Fans'), metarotativa: () => meta('Meta') };
   if (V[tipo]) m.innerHTML = V[tipo]();
-  if (!id) { m.textContent = 'TikVolt'; return; }
+  if (!id) { m.innerHTML = '<div>TikVolt</div><small style="font-size:.6em"></small>'; m.lastChild.textContent = 'Copia otra vez el enlace desde TikVolt. ' + (resto || 'Llegó sin el nombre del overlay').slice(0, 80); return; }
 
   const PUERTO = 3777, cola = verde ? '?fondo=verde' : ''; let yendo = false;
   // Primero se pasa directo a la página de TikVolt. Si el programa no lo permite, se muestra dentro de esta.
